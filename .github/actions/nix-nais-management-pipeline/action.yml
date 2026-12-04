@@ -87,11 +87,10 @@ runs:
         image_tag=$(nix eval .#image.drvAttrs.imageTag | tr -d '"')
         echo "tag=${image_tag}" >> $GITHUB_OUTPUT
 
-        SBOM=$(nix flake show --json | jq -r '.packages."x86_64-linux" | keys[]' | grep -q sbom && echo true || echo false)
-        echo "sbom=${SBOM}" >> $GITHUB_OUTPUT
-
-        SPEC=$(nix flake show --json | jq -r '.packages."x86_64-linux" | keys[]' | grep -q spec && echo true || echo false)
-        echo "spec=${SPEC}" >> $GITHUB_OUTPUT
+        # Not nix flake show: it fails on systems nixpkgs no longer supports, such as x86_64-darwin.
+        packages=$(nix eval --json .#packages.x86_64-linux --apply builtins.attrNames)
+        echo "sbom=$(jq 'index("sbom") != null' <<<"$packages")" >> $GITHUB_OUTPUT
+        echo "spec=$(jq 'index("spec") != null' <<<"$packages")" >> $GITHUB_OUTPUT
         echo "image_address=europe-north1-docker.pkg.dev/nais-io/nais/feature/${image_name}" >> $GITHUB_OUTPUT
 
     # *** Add banner with a summary of the image analysis etc
